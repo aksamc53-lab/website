@@ -1,0 +1,1359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Diet Planner</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        :root {
+            --surface: rgba(255, 255, 255, 0.95);
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            --primary: #6366f1;
+            --primary-hover: #5855eb;
+            --secondary: #10b981;
+            --text: #0f172a;
+            --text-muted: #64748b;
+        }
+
+        /* Text Selection Styling */
+        ::selection {
+            background: rgba(99, 102, 241, 0.3);
+            color: #0f172a;
+        }
+
+        ::-moz-selection {
+            background: rgba(99, 102, 241, 0.3);
+            color: #0f172a;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: radial-gradient(circle at top left, rgba(99, 102, 241, 0.28), transparent 30%),
+                        radial-gradient(circle at bottom right, rgba(16, 185, 129, 0.18), transparent 24%),
+                        linear-gradient(180deg, #eef2ff 0%, #f8fafc 100%);
+            color: #0f172a;
+            min-height: 100vh;
+            padding: 32px 20px;
+            margin: 0;
+            align-items: stretch;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1100px;
+            margin: 0 auto;
+            background: var(--surface);
+            border-radius: 24px;
+            box-shadow: var(--shadow);
+            padding: 48px;
+            border: 1px solid rgba(255,255,255,0.6);
+            backdrop-filter: blur(18px);
+            display: flex;
+            flex-direction: column;
+        }
+        .tabs {
+            display: flex;
+            margin-bottom: 40px;
+            border-bottom: 2px solid rgba(0, 0, 0, 0.05);
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 16px;
+            padding: 6px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        .tab {
+            flex: 1;
+            padding: 16px 24px;
+            cursor: pointer;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        .tab.active {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 4px 16px rgba(99, 102, 241, 0.3);
+            transform: translateY(-1px);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+        .hero-card {
+            text-align: center;
+            margin-bottom: 48px;
+            padding: 48px 60px;
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.08), rgba(96, 165, 250, 0.04));
+            border: 1px solid rgba(99, 102, 241, 0.08);
+            border-radius: 20px;
+            box-shadow: inset 0 0 0 1px rgba(255,255,255,0.5);
+        }
+
+        .hero-content h1 {
+            font-size: 3rem;
+            font-weight: 700;
+            margin: 0 0 20px 0;
+            color: var(--text);
+            line-height: 1.1;
+        }
+
+        .hero-content p {
+            font-size: 1.2rem;
+            color: var(--text-muted);
+            margin: 0;
+            line-height: 1.6;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 32px;
+            margin-bottom: 40px;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .field label {
+            font-weight: 600;
+            color: var(--text);
+            font-size: 1rem;
+        }
+
+        .field input, .field select {
+            padding: 16px 20px;
+            border: 2px solid rgba(0, 0, 0, 0.1);
+            border-radius: 12px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.8);
+            color: var(--text);
+            font-family: inherit;
+        }
+
+        .field input:focus, .field select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+            background: white;
+            color: var(--text);
+        }
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .field.full-width {
+            grid-column: 1 / -1;
+        }
+
+        label {
+            font-weight: 600;
+            font-size: 0.95rem;
+            color: #374151;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 16px 18px;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            font-size: 1rem;
+            background: #ffffff;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+            transform: translateY(-1px);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 120px;
+            line-height: 1.5;
+        }
+
+        .button-container {
+            margin-top: 32px;
+        }
+
+        button {
+            width: 100%;
+            border: none;
+            background: linear-gradient(135deg, var(--primary) 0%, #8b5cf6 100%);
+            color: white;
+            padding: 20px 32px;
+            border-radius: 16px;
+            font-size: 1.2rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 4px 16px rgba(99, 102, 241, 0.2);
+        }
+
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 32px rgba(99, 102, 241, 0.3);
+        }
+
+        button:active {
+            transform: translateY(-1px);
+        }
+
+        button:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: 0 2px 8px rgba(99, 102, 241, 0.1);
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+            margin-right: 12px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        #output {
+            display: none;
+            margin-top: 32px;
+            padding: 0;
+        }
+
+        .result-card {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(248, 250, 252, 0.8) 100%);
+            border: 1px solid rgba(0, 0, 0, 0.05);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+            line-height: 1.7;
+            backdrop-filter: blur(10px);
+        }
+
+        .result-card h2 {
+            color: var(--text);
+            font-size: 1.8rem;
+            margin-top: 0;
+            margin-bottom: 32px;
+            text-align: center;
+            font-weight: 700;
+        }
+
+        .result-card strong {
+            color: var(--text);
+            font-weight: 700;
+        }
+
+        .meal-section {
+            margin: 32px 0;
+            padding: 28px;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 16px;
+            border-left: 5px solid var(--primary);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        .meal-section h3 {
+            margin: 0 0 16px 0;
+            color: var(--text);
+            font-size: 1.3rem;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 600;
+        }
+        }
+
+        .tips-section {
+            background: linear-gradient(135deg, rgba(254, 243, 199, 0.8) 0%, rgba(253, 230, 138, 0.6) 100%);
+            border: 1px solid rgba(245, 158, 11, 0.2);
+            border-radius: 16px;
+            padding: 28px;
+            margin-top: 32px;
+            backdrop-filter: blur(10px);
+        }
+
+        .tips-section h3 {
+            color: #92400e;
+            margin: 0 0 16px 0;
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        .error-message {
+            background: linear-gradient(135deg, rgba(254, 226, 226, 0.8) 0%, rgba(252, 202, 202, 0.6) 100%);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            color: #dc2626;
+            padding: 28px;
+            border-radius: 16px;
+            text-align: center;
+            font-weight: 500;
+            backdrop-filter: blur(10px);
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 24px;
+                margin: 16px;
+                border-radius: 16px;
+            }
+
+            .hero-card {
+                padding: 32px 20px;
+                text-align: center;
+                border-radius: 16px;
+            }
+
+            .hero-content h1 {
+                font-size: 2.2rem;
+            }
+
+            .hero-content p {
+                font-size: 1rem;
+            }
+
+            .header h1 {
+                font-size: 2.5rem;
+            }
+
+            .header p {
+                font-size: 1.1rem;
+            }
+
+            .tabs {
+                padding: 4px;
+            }
+
+            .tab {
+                padding: 12px 16px;
+                font-size: 1rem;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+                gap: 24px;
+            }
+
+            .result-card {
+                padding: 24px;
+            }
+
+            button {
+                padding: 16px 24px;
+                font-size: 1.1rem;
+            }
+        }
+        }
+
+        /* Progress Tracking Styles */
+        .progress-section {
+            margin-top: 32px;
+        }
+
+        .weight-form {
+            display: grid;
+            grid-template-columns: 1fr 1fr auto;
+            gap: 16px;
+            align-items: end;
+            margin-bottom: 32px;
+            padding: 32px;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 16px;
+            border: 1px solid rgba(0, 0, 0, 0.05);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        .weight-input {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .weight-input label {
+            font-weight: 600;
+            color: var(--text);
+            font-size: 0.95rem;
+        }
+
+        .weight-input input {
+            padding: 14px 16px;
+            border: 2px solid rgba(0, 0, 0, 0.1);
+            border-radius: 12px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.8);
+            color: var(--text);
+        }
+
+        .weight-input input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+            background: white;
+            color: var(--text);
+        }
+
+        .add-weight-btn {
+            background: var(--secondary);
+            color: white;
+            border: none;
+            padding: 14px 24px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2);
+        }
+
+        .add-weight-btn:hover {
+            background: #059669;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(16, 185, 129, 0.3);
+        }
+
+        .chart-container {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 20px;
+            padding: 32px;
+            margin: 32px 0;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+            border: 1px solid rgba(0, 0, 0, 0.05);
+            backdrop-filter: blur(10px);
+        }
+
+        .chart-container h3 {
+            color: var(--text);
+            font-size: 1.5rem;
+            margin-bottom: 24px;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .analytics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 24px;
+            margin: 32px 0;
+        }
+
+        .analytics-card {
+            background: rgba(255, 255, 255, 0.8);
+            padding: 24px;
+            border-radius: 16px;
+            border-left: 5px solid var(--primary);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            transition: transform 0.3s ease;
+        }
+
+        .analytics-card:hover {
+            transform: translateY(-2px);
+        }
+
+        .analytics-card h4 {
+            color: var(--text);
+            margin: 0 0 8px 0;
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .analytics-card p {
+            color: var(--text-muted);
+            margin: 0;
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .analytics-card h4 {
+            margin: 0 0 8px 0;
+            color: #374151;
+            font-size: 0.9rem;
+        }
+
+        .analytics-card .value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #1f2937;
+        }
+
+        .analytics-card .change {
+            font-size: 0.8rem;
+            margin-top: 4px;
+        }
+
+        .change.positive {
+            color: #10b981;
+        }
+
+        .change.negative {
+            color: #ef4444;
+        }
+
+        .change.neutral {
+            color: #6b7280;
+        }
+
+        .weight-entries {
+            display: grid;
+            gap: 8px;
+            margin-top: 16px;
+        }
+
+        .weight-entry {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            background: #f8fafc;
+            border-radius: 8px;
+            border-left: 4px solid #10b981;
+        }
+
+        .weight-entry .date {
+            font-weight: 600;
+            color: #374151;
+        }
+
+        .weight-entry .weight {
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #1f2937;
+        }
+
+        .weight-entry .notes {
+            font-size: 0.9rem;
+            color: #6b7280;
+            font-style: italic;
+        }
+
+        .delete-entry-btn {
+            background: #ef4444;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 4px 8px;
+            cursor: pointer;
+            font-size: 0.75rem;
+            transition: background 0.2s ease;
+        }
+
+        .delete-entry-btn:hover {
+            background: #dc2626;
+        }
+
+        .analytics-summary {
+            margin-top: 24px;
+            padding: 20px;
+            background: #f8fafc;
+            border-radius: 12px;
+            border-left: 4px solid #667eea;
+        }
+
+        .analytics-summary h3 {
+            margin-top: 0;
+            color: #1f2937;
+        }
+
+        /* UI polish overrides */
+        :root {
+            color-scheme: dark;
+            color: #111827;
+            font-family: 'Inter', sans-serif;
+            --surface: rgba(255,255,255,0.92);
+            --surface-strong: rgba(255,255,255,0.98);
+            --border: rgba(148,163,184,0.28);
+            --shadow: 0 30px 80px rgba(15, 23, 42, 0.18);
+            --accent: #6366f1;
+            --accent-soft: rgba(99, 102, 241, 0.12);
+            --success: #10b981;
+            --danger: #ef4444;
+        }
+
+        body {
+            background: radial-gradient(circle at top left, rgba(99, 102, 241, 0.28), transparent 30%),
+                        radial-gradient(circle at bottom right, rgba(16, 185, 129, 0.18), transparent 24%),
+                        linear-gradient(180deg, #eef2ff 0%, #f8fafc 100%);
+            color: #0f172a;
+            min-height: 100vh;
+            padding: 0;
+            margin: 0;
+            align-items: stretch;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100vw;
+            min-height: 100vh;
+            max-width: none;
+            background: var(--surface);
+            border-radius: 0;
+            box-shadow: none;
+            padding: 36px;
+            border: none;
+            backdrop-filter: blur(18px);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .hero-card {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 24px;
+            align-items: center;
+            margin-bottom: 32px;
+            padding: 40px 60px;
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.15), rgba(96, 165, 250, 0.07));
+            border: 1px solid rgba(99, 102, 241, 0.15);
+            border-radius: 0;
+            box-shadow: inset 0 0 0 1px rgba(255,255,255,0.5);
+        }
+
+        .hero-copy {
+            max-width: 640px;
+        }
+
+        .hero-copy .eyebrow {
+            display: inline-block;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #4f46e5;
+        }
+
+        .hero-copy h1 {
+            margin: 0 0 16px;
+            font-size: clamp(2.5rem, 4vw, 3.5rem);
+            line-height: 1.05;
+        }
+
+        .hero-copy p {
+            margin: 0;
+            font-size: 1.05rem;
+            color: #475569;
+            max-width: 700px;
+        }
+
+        .hero-actions {
+            display: flex;
+            gap: 14px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        .hero-btn {
+            padding: 16px 26px;
+            border-radius: 14px;
+            border: none;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+            box-shadow: 0 16px 40px rgba(99, 102, 241, 0.18);
+            color: white;
+            background: #4f46e5;
+            width: auto;
+        }
+
+        .hero-btn.secondary {
+            background: rgba(15, 23, 42, 0.08);
+            color: #111827;
+            box-shadow: none;
+        }
+
+        .hero-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .hero-btn.secondary:hover {
+            background: rgba(15, 23, 42, 0.14);
+        }
+
+        .tabs {
+            margin-bottom: 26px;
+            border: none;
+            background: rgba(15, 23, 42, 0.04);
+            border-radius: 20px;
+            padding: 8px;
+        }
+
+        .tab {
+            background: transparent;
+            border-radius: 16px;
+            flex: 1;
+            color: #475569;
+        }
+
+        .tab:hover {
+            color: #0f172a;
+            background: rgba(255, 255, 255, 0.75);
+        }
+
+        .tab.active {
+            color: white;
+            background: #4f46e5;
+            box-shadow: 0 18px 40px rgba(79, 70, 229, 0.24);
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 24px;
+            margin-bottom: 26px;
+        }
+
+        .field {
+            background: rgba(255,255,255,0.9);
+            border: 1px solid rgba(148,163,184,0.18);
+            border-radius: 18px;
+            padding: 18px 20px;
+        }
+
+        .field.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .field label {
+            margin-bottom: 10px;
+        }
+
+        input, select, textarea {
+            background: #f8fafc;
+            border: 1px solid rgba(148,163,184,0.32);
+            padding: 16px 18px;
+            font-size: 1rem;
+            border-radius: 14px;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            border-color: #4f46e5;
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.12);
+        }
+
+        .button-container {
+            margin-top: 8px;
+        }
+
+        button {
+            width: 100%;
+            background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+            border-radius: 16px;
+            padding: 18px 24px;
+            color: white;
+            font-size: 1.05rem;
+            font-weight: 700;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 20px 40px rgba(99, 102, 241, 0.2);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 24px 50px rgba(99, 102, 241, 0.24);
+        }
+
+        #output {
+            display: none;
+            margin-top: 32px;
+            padding: 0;
+        }
+
+        .result-card {
+            background: linear-gradient(135deg, #ffffff 0%, #eef2ff 100%);
+            border: 1px solid rgba(99, 102, 241, 0.14);
+            border-radius: 24px;
+            padding: 32px;
+            box-shadow: 0 20px 50px rgba(15, 23, 42, 0.08);
+        }
+
+        .chart-container {
+            background: linear-gradient(180deg, rgba(255,255,255,0.98), rgba(248,250,252,0.96));
+            border: 1px solid rgba(148,163,184,0.18);
+            border-radius: 24px;
+            padding: 26px;
+            margin: 20px 0;
+            box-shadow: 0 20px 50px rgba(15, 23, 42, 0.05);
+        }
+
+        .weight-entry {
+            background: #ffffff;
+            border: 1px solid rgba(148,163,184,0.18);
+            border-radius: 18px;
+            padding: 16px 18px;
+            gap: 12px;
+        }
+
+        .analytics-card {
+            background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+            border: 1px solid rgba(148,163,184,0.18);
+            border-radius: 18px;
+            padding: 20px;
+            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.05);
+        }
+
+        .delete-entry-btn {
+            opacity: 0.95;
+        }
+
+        .analytics-summary {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.08), rgba(199, 210, 254, 0.15));
+            border-left: 4px solid #4f46e5;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="hero-card">
+            <div class="hero-content">
+                <h1>AI Diet Planner</h1>
+                <p>Smart meal planning, weight tracking, and progress analytics all in one beautiful workflow. Stay motivated with polished visuals and instant results.</p>
+            </div>
+        </div>
+
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('diet')">🍽️ Diet Plan</div>
+            <div class="tab" onclick="switchTab('progress')">📊 Progress</div>
+            <div class="tab" onclick="switchTab('analytics')">📈 Analytics</div>
+        </div>
+
+        <!-- Diet Plan Tab -->
+        <div id="diet-tab" class="tab-content active">
+
+        <form class="form-grid">
+            <div class="field">
+                <label for="age">🎂 Age</label>
+                <input id="age" type="number" min="15" max="90" placeholder="e.g. 30">
+            </div>
+            <div class="field">
+                <label for="gender">👤 Gender</label>
+                <select id="gender">
+                    <option value="">Select gender</option>
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                    <option value="Non-binary">Non-binary</option>
+                    <option value="Prefer not to say">Prefer not to say</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="weight">⚖️ Weight (kg)</label>
+                <input id="weight" type="number" min="30" max="250" placeholder="e.g. 75">
+            </div>
+            <div class="field">
+                <label for="height">📏 Height (cm)</label>
+                <input id="height" type="number" min="100" max="230" placeholder="e.g. 175">
+            </div>
+            <div class="field">
+                <label for="goal">🎯 Goal</label>
+                <select id="goal">
+                    <option value="">Select goal</option>
+                    <option value="Lose weight">Lose weight</option>
+                    <option value="Maintain weight">Maintain weight</option>
+                    <option value="Gain muscle">Gain muscle</option>
+                    <option value="Improve energy">Improve energy</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="diet">🥗 Diet preference</label>
+                <select id="diet">
+                    <option value="">Select diet type</option>
+                    <option value="Balanced">Balanced</option>
+                    <option value="Vegan">Vegan</option>
+                    <option value="Vegetarian">Vegetarian</option>
+                    <option value="Keto">Keto</option>
+                    <option value="Low-carb">Low-carb</option>
+                    <option value="Paleo">Paleo</option>
+                </select>
+            </div>
+            <div class="field full-width">
+                <label for="preferences">🍽️ Food preferences / allergies</label>
+                <textarea id="preferences" placeholder="e.g. No peanuts, loves Mediterranean food, avoids dairy"></textarea>
+            </div>
+        </form>
+
+        <div class="button-container">
+            <button onclick="recommendDiet()" id="generateBtn">
+                Generate Diet Plan
+            </button>
+        </div>
+
+        <div id="output"></div>
+        </div>
+
+        <!-- Progress Tab -->
+        <div id="progress-tab" class="tab-content">
+            <div class="progress-section">
+                <h2>📊 Weight Tracking</h2>
+                <p style="color: #6b7280; margin-bottom: 20px;">Track your weight progress over time. Add entries regularly to see trends and analytics.</p>
+                <div style="margin-bottom: 20px;">
+                    <button onclick="loadWeightHistory()" style="background: #6b7280; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer;">🔄 Refresh Data</button>
+                </div>
+                <div class="weight-form">
+                    <div class="weight-input">
+                        <label for="weight-entry">Weight (kg)</label>
+                        <input id="weight-entry" type="number" step="0.1" placeholder="e.g. 75.5">
+                    </div>
+                    <div class="weight-input">
+                        <label for="weight-date">Date</label>
+                        <input id="weight-date" type="date">
+                    </div>
+                    <button class="add-weight-btn" onclick="addWeightEntry()">➕ Add Entry</button>
+                </div>
+
+                <div class="chart-container">
+                    <h3>Weight Progress Chart</h3>
+                    <canvas id="weightChart" width="400" height="200"></canvas>
+                </div>
+
+                <div id="weight-history">
+                    <p style="color: #6b7280; font-style: italic;">Click "Refresh Data" or switch to this tab to load your weight history.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Analytics Tab -->
+        <div id="analytics-tab" class="tab-content">
+            <div class="progress-section">
+                <h2>📈 Your Analytics</h2>
+                <div id="analytics-content">
+                    <p>Track your progress over time to see detailed analytics.</p>
+                </div>
+            </div>
+        </div>
+
+    <script>
+        async function recommendDiet() {
+            const age = document.getElementById("age").value.trim();
+            const gender = document.getElementById("gender").value;
+            const weight = document.getElementById("weight").value.trim();
+            const height = document.getElementById("height").value.trim();
+            const goal = document.getElementById("goal").value;
+            const diet = document.getElementById("diet").value;
+            const preferences = document.getElementById("preferences").value.trim();
+
+            if (!age || !weight || !height || !goal || !diet) {
+                alert("Please fill in age, weight, height, goal, and diet preference.");
+                return;
+            }
+
+            const outputElement = document.getElementById("output");
+            const generateBtn = document.getElementById("generateBtn");
+
+            outputElement.style.display = "block";
+            outputElement.innerHTML = '<div class="result-card"><div style="text-align: center; padding: 40px;"><div class="loading"></div>Generating your personalized diet plan...</div></div>';
+
+            generateBtn.disabled = true;
+            generateBtn.innerHTML = '<div class="loading"></div>Generating...';
+
+            try {
+                const response = await fetch("http://127.0.0.1:5000/diet", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ age, gender, weight, height, goal, diet, preferences })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    outputElement.innerHTML = `<div class="error-message">${data.error || `Server responded with status ${response.status}`}</div>`;
+                    return;
+                }
+
+                if (data.error) {
+                    outputElement.innerHTML = `<div class="error-message">${data.error}</div>`;
+                } else {
+                    // Format the diet plan with better styling
+                    const formattedResult = formatDietPlan(data.result);
+                    outputElement.innerHTML = formattedResult;
+                }
+            } catch (error) {
+                outputElement.innerHTML = `<div class="error-message">Request failed: ${error.message}</div>`;
+            } finally {
+                generateBtn.disabled = false;
+                generateBtn.textContent = 'Generate Diet Plan';
+            }
+        }
+
+        function formatDietPlan(planText) {
+            // Split the plan into sections and format them
+            const lines = planText.split('\n');
+            let formatted = '<div class="result-card">';
+
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i].trim();
+
+                if (line.includes('**Personalized Daily Diet Plan**')) {
+                    formatted += `<h2>${line.replace(/\*\*/g, '')}</h2>`;
+                } else if (line.includes('**Your Profile:**')) {
+                    formatted += '<div class="meal-section"><h3>👤 Your Profile:</h3><ul>';
+                } else if (line.includes('**Daily Meal Plan')) {
+                    formatted += '</ul></div><div class="meal-section"><h3>📅 ' + line.replace(/\*\*/g, '') + '</h3>';
+                } else if (line.includes('**Breakfast:**') || line.includes('**Lunch:**') || line.includes('**Dinner:**')) {
+                    const mealType = line.replace(/\*\*/g, '').replace(':', '');
+                    const mealContent = lines[i + 1] ? lines[i + 1].trim() : '';
+                    formatted += `<div style="margin: 16px 0;"><strong>${mealType}:</strong> ${mealContent}</div>`;
+                    i++; // Skip next line as it's already processed
+                } else if (line.includes('**Snacks:**')) {
+                    formatted += '<div style="margin: 16px 0;"><strong>Snacks:</strong><ul>';
+                    // Process snack lines
+                    while (i + 1 < lines.length && lines[i + 1].trim().startsWith('•')) {
+                        i++;
+                        formatted += `<li>${lines[i].trim().substring(1).trim()}</li>`;
+                    }
+                    formatted += '</ul></div>';
+                } else if (line.includes('**💡 Tips for Success:**')) {
+                    formatted += '</div><div class="tips-section"><h3>💡 Tips for Success:</h3><ul>';
+                } else if (line.includes('**🏃 Goal-Specific Advice:**')) {
+                    formatted += '</ul></div><div class="tips-section"><h3>🏃 Goal-Specific Advice:</h3><ul>';
+                } else if (line.startsWith('•')) {
+                    formatted += `<li>${line.substring(1).trim()}</li>`;
+                } else if (line && !line.includes('**')) {
+                    formatted += `<p>${line}</p>`;
+                }
+            }
+
+            formatted += '</ul></div></div>';
+            return formatted;
+        }
+
+        // Tab switching functionality
+        function switchTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+
+            // Show selected tab
+            document.getElementById(tabName + '-tab').classList.add('active');
+            event.target.classList.add('active');
+
+            // Load tab-specific data
+            if (tabName === 'progress') {
+                loadWeightHistory();
+            } else if (tabName === 'analytics') {
+                loadAnalytics();
+            }
+        }
+
+        // User ID generation and management
+        function getUserId() {
+            let userId = localStorage.getItem('dietPlannerUserId');
+            if (!userId) {
+                userId = 'user_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+                localStorage.setItem('dietPlannerUserId', userId);
+                // Create user profile
+                createUserProfile(userId);
+            }
+            return userId;
+        }
+
+        async function createUserProfile(userId) {
+            try {
+                const response = await fetch('http://127.0.0.1:5000/user', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user_id: userId, name: 'Diet Planner User' })
+                });
+                // Ignore response, user creation is best effort
+            } catch (error) {
+                console.log('User profile creation failed:', error);
+            }
+        }
+
+        // Progress tracking functions
+        async function addWeightEntry() {
+            const weight = document.getElementById('weight-entry').value;
+            const date = document.getElementById('weight-date').value || new Date().toISOString().split('T')[0];
+
+            if (!weight) {
+                alert('Please enter a weight value');
+                return;
+            }
+
+            const userId = getUserId();
+
+            try {
+                const response = await fetch('http://127.0.0.1:5000/weight', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user_id: userId, weight: parseFloat(weight), date: date })
+                });
+
+                if (response.ok) {
+                    document.getElementById('weight-entry').value = '';
+                    document.getElementById('weight-date').value = '';
+                    loadWeightHistory();
+                    loadAnalytics();
+                    alert('Weight entry added successfully!');
+                } else {
+                    alert('Failed to add weight entry');
+                }
+            } catch (error) {
+                alert('Error adding weight entry: ' + error.message);
+            }
+        }
+
+        async function loadWeightHistory() {
+            const userId = getUserId();
+
+            try {
+                console.log('Loading weight history for user:', userId);
+                const response = await fetch(`http://127.0.0.1:5000/weight/user/${userId}`);
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                console.log('Weight history data:', data);
+
+                if (data.weight_history && data.weight_history.length > 0) {
+                    displayWeightChart(data.weight_history);
+                    displayWeightHistory(data.weight_history);
+                } else {
+                    document.getElementById('weight-history').innerHTML = '<p>No weight entries yet. Add your first weight entry above!</p>';
+                    document.getElementById('weightChart').style.display = 'none';
+                }
+            } catch (error) {
+                console.error('Error loading weight history:', error);
+                document.getElementById('weight-history').innerHTML = '<p>Error loading weight history: ' + error.message + '</p>';
+            }
+        }
+
+        function displayWeightChart(weightData) {
+            // Check if Chart.js is loaded
+            if (typeof Chart === 'undefined') {
+                console.error('Chart.js is not loaded');
+                document.getElementById('weightChart').style.display = 'none';
+                const chartContainer = document.querySelector('.chart-container');
+                chartContainer.innerHTML += '<p style="color: red; margin-top: 10px;">Chart library not loaded. Please refresh the page.</p>';
+                return;
+            }
+
+            const canvas = document.getElementById('weightChart');
+            if (!canvas) {
+                console.error('Weight chart canvas not found');
+                return;
+            }
+
+            const ctx = canvas.getContext('2d');
+            if (!ctx) {
+                console.error('Unable to get chart context');
+                canvas.style.display = 'none';
+                return;
+            }
+
+            try {
+                canvas.style.display = 'block';
+                const labels = weightData.map(entry => new Date(entry.date).toLocaleDateString());
+                const weights = weightData.map(entry => Number(entry.weight) || 0);
+
+                if (window.weightChart && typeof window.weightChart.destroy === 'function') {
+                    window.weightChart.destroy();
+                }
+
+                window.weightChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'Weight (kg)',
+                            data: weights,
+                            borderColor: '#667eea',
+                            backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                            borderWidth: 3,
+                            fill: true,
+                            tension: 0.4,
+                            pointRadius: 4,
+                            pointBackgroundColor: '#667eea'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: {
+                                display: true,
+                                position: 'top'
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: false,
+                                title: {
+                                    display: true,
+                                    text: 'Weight (kg)'
+                                }
+                            },
+                            x: {
+                                title: {
+                                    display: true,
+                                    text: 'Date'
+                                }
+                            }
+                        }
+                    }
+                });
+            } catch (error) {
+                console.error('Error displaying weight chart:', error);
+                canvas.style.display = 'none';
+                const chartContainer = document.querySelector('.chart-container');
+                if (chartContainer) {
+                    chartContainer.innerHTML += '<p style="color: red; margin-top: 10px;">Error loading chart. Please refresh the page.</p>';
+                }
+            }
+        }
+
+        function displayWeightHistory(weightData) {
+            let html = '<h3>Recent Entries</h3><div class="weight-entries">';
+            weightData.slice(-10).reverse().forEach(entry => {
+                const date = new Date(entry.date).toLocaleDateString();
+                html += `
+                    <div class="weight-entry">
+                        <div>
+                            <span class="date">${date}</span>
+                            <span class="weight">${entry.weight} kg</span>
+                            ${entry.notes ? `<span class="notes">${entry.notes}</span>` : ''}
+                        </div>
+                        <button class="delete-entry-btn" onclick="deleteWeightEntry(${entry.id})">Delete</button>
+                    </div>
+                `;
+            });
+            html += '</div>';
+            document.getElementById('weight-history').innerHTML = html;
+        }
+
+        async function deleteWeightEntry(entryId) {
+            if (!confirm('Delete this weight entry?')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`http://127.0.0.1:5000/weight/${entryId}`, {
+                    method: 'DELETE'
+                });
+
+                const result = await response.json();
+                if (response.ok) {
+                    loadWeightHistory();
+                    loadAnalytics();
+                } else {
+                    alert(result.error || 'Failed to delete entry');
+                }
+            } catch (error) {
+                alert('Unable to delete entry: ' + error.message);
+            }
+        }
+
+        // Analytics functions
+        async function loadAnalytics() {
+            const userId = getUserId();
+
+            try {
+                const response = await fetch(`http://127.0.0.1:5000/weight/user/${userId}`);
+                const data = await response.json();
+
+                if (data.analytics && !data.analytics.message) {
+                    displayAnalytics(data.analytics);
+                } else {
+                    document.getElementById('analytics-content').innerHTML = '<p>' + (data.analytics?.message || 'No analytics available yet. Add weight entries to see your progress!') + '</p>';
+                }
+            } catch (error) {
+                document.getElementById('analytics-content').innerHTML = '<p>Error loading analytics</p>';
+            }
+        }
+
+        function displayAnalytics(analytics) {
+            const html = `
+                <div class="analytics-grid">
+                    <div class="analytics-card">
+                        <h4>Total Change</h4>
+                        <div class="value ${analytics.total_change >= 0 ? 'positive' : 'negative'}">
+                            ${analytics.total_change > 0 ? '+' : ''}${analytics.total_change} kg
+                        </div>
+                    </div>
+                    <div class="analytics-card">
+                        <h4>Weekly Change</h4>
+                        <div class="value ${analytics.weekly_change > 0.1 ? 'negative' : analytics.weekly_change < -0.1 ? 'positive' : 'neutral'}">
+                            ${analytics.weekly_change > 0 ? '+' : ''}${analytics.weekly_change} kg/week
+                        </div>
+                        <div class="change">${analytics.trend}</div>
+                    </div>
+                    <div class="analytics-card">
+                        <h4>Current Weight</h4>
+                        <div class="value">${analytics.current_weight} kg</div>
+                    </div>
+                    <div class="analytics-card">
+                        <h4>Tracking Period</h4>
+                        <div class="value">${analytics.period_days} days</div>
+                    </div>
+                    <div class="analytics-card">
+                        <h4>Weight Range</h4>
+                        <div class="value">${analytics.weight_range.min} - ${analytics.weight_range.max} kg</div>
+                    </div>
+                    <div class="analytics-card">
+                        <h4>Average Weight</h4>
+                        <div class="value">${analytics.weight_range.avg} kg</div>
+                    </div>
+                </div>
+                <div class="analytics-summary">
+                    <h3>📊 Progress Summary</h3>
+                    <p>You've been tracking your weight for ${analytics.period_days} days with ${analytics.total_entries} entries.</p>
+                    <p>Your ${analytics.trend} trend shows ${Math.abs(analytics.weekly_change)} kg change per week.</p>
+                </div>
+            `;
+            document.getElementById('analytics-content').innerHTML = html;
+        }
+
+        // Initialize app
+        document.addEventListener('DOMContentLoaded', function() {
+            // Set default date to today
+            document.getElementById('weight-date').valueAsDate = new Date();
+
+            // Initialize user ID
+            getUserId();
+
+            console.log('App initialized. User ID:', getUserId());
+        });
+    </script>
+</body>
+</html>
